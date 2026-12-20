@@ -194,7 +194,7 @@ spec:
         extractPath: etcd-v3.7.1-linux-amd64/etcdctl
         target: /usr/local/bin/etcdctl
         executable: true
-        shasum: e8cd3fa8064c98137c5dbd78b76f969417ace84efb83c481041d7a52ffdd8fb9
+        shasum: ef161d78fbf2941e9d0e8ba4cc474b0ea2263c57cad8ee653730796e8f15f768
         selector:
           profile: controller
     imageConfig:

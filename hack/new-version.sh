@@ -38,9 +38,14 @@ trap 'rm -rf "$work"' EXIT
 # Fetch and hash in one pass. A retired revision keeps its git tag long after its packages
 # have gone, so a definition that renders from one would install nowhere -- curl --fail here
 # is the check that catches it, and the only reason this script needs a network.
+#
+# With a second argument the url is a tarball and the hash is of that one member: cargoship
+# checks a file with an extractPath after extraction, not the archive it came in.
 sha_of() {
-  local url=$1 sum
-  sum=$(curl -fsSL --retry 3 "$url" | sha256sum | cut -d' ' -f1) ||
+  local url=$1 member=${2:-} sum
+  sum=$(curl -fsSL --retry 3 "$url" |
+    if [[ -n $member ]]; then tar -xzOf - "$member"; else cat; fi |
+    sha256sum | cut -d' ' -f1) ||
     { echo "not fetchable, upstream has probably retired this revision: $url" >&2; return 1; }
   [[ $sum == e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ]] &&
     { echo "empty body: $url" >&2; return 1; }
@@ -73,7 +78,7 @@ etcd_version=$(grep -oE 'hardened-etcd:v[0-9]+\.[0-9]+\.[0-9]+' "$work/images.tx
 [[ -n $etcd_version ]] || { echo "no hardened-etcd image in the list for $tag" >&2; exit 1; }
 etcd_url="https://github.com/etcd-io/etcd/releases/download/v$etcd_version/etcd-v$etcd_version-linux-amd64.tar.gz"
 
-sha_etcd=$(sha_of "$etcd_url")
+sha_etcd=$(sha_of "$etcd_url" "etcd-v$etcd_version-linux-amd64/etcdctl")
 sha_common=$(sha_of "$rpm_base/rke2-common-$rpm_version-0.el9.x86_64.rpm")
 sha_server=$(sha_of "$rpm_base/rke2-server-$rpm_version-0.el9.x86_64.rpm")
 sha_agent=$(sha_of "$rpm_base/rke2-agent-$rpm_version-0.el9.x86_64.rpm")
